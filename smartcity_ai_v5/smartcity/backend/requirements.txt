@@ -1,0 +1,26 @@
+# SmartCity AI v5.0 — Python dependencies
+# Install: pip install -r requirements.txt
+
+# ── Core API ──────────────────────────────────────────────
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9     # file uploads
+
+# ── HTTP (async weather calls) ────────────────────────────
+httpx==0.27.0
+
+# ── AI / Computer Vision ──────────────────────────────────
+ultralytics==8.2.2           # YOLOv8 — includes torch dependency
+opencv-python-headless==4.9.0.80
+Pillow==10.3.0
+numpy==1.26.4
+
+# ── ML ────────────────────────────────────────────────────
+scikit-learn==1.4.2
+
+# ── Data ──────────────────────────────────────────────────
+pandas==2.2.2
+
+# ── Misc ──────────────────────────────────────────────────
+requests==2.31.0             # stdlib fallback for weather
+python-dotenv==1.0.1         # for .env config

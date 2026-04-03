@@ -1,0 +1,33 @@
+# PyCharm
+.idea/
+
+# Virtual Environments
+.venv/
+venv/
+ENV/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Archives
+*.zip
+*.tar
+*.gz
+*.rar
+
+# Environment variables
+.env
+.env.local
+
+# Additional Virtual Envs
+venv*/
+*venv/
+.venv*/
+*.pt

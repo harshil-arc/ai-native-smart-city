@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartCity AI v6.0</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- ═══════ SIDEBAR ═══════ -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sb-brand">
+            <div class="sb-logo">
+                <span class="logo-icon">🏙️</span>
+                <div>
+                    <div class="logo-title">SmartCity AI</div>
+                    <div class="logo-sub">v6.0 · FastAPI</div>
+                </div>
+            </div>
+            <div class="live-pill"><span class="live-dot"></span>LIVE</div>
+        </div>
+
+        <!-- City Selector — Fixed Dropdown -->
+        <div class="city-picker">
+            <label class="picker-label">📍 State / UT</label>
+            <select id="state-selector" class="picker-select">
+                <option value="">— Select State —</option>
+            </select>
+            <label class="picker-label" style="margin-top:8px">🏙️ City</label>
+            <select id="city-selector" class="picker-select">
+                <option value="">— Select City —</option>
+            </select>
+            <button id="btn-fetch-city" class="fetch-btn">⟳ Fetch Live Data</button>
+        </div>
+
+        <nav class="sb-nav">
+            <a class="nav-item active" data-target="dashboard"><span>⊞</span> Dashboard</a>
+            <a class="nav-item" data-target="traffic"><span>🚦</span> Traffic AI</a>
+            <a class="nav-item" data-target="environment"><span>🌡️</span> Environment</a>
+            <a class="nav-item" data-target="waste"><span>🗑️</span> Waste Mgmt</a>
+            <a class="nav-item" data-target="emergency"><span>🚨</span> Emergency</a>
+            <a class="nav-item" data-target="complaint"><span>📝</span> Complaints</a>
+            <a class="nav-item" data-target="disaster"><span>⚠️</span> Disaster Mgmt</a>
+            <a class="nav-item" data-target="predict"><span>🤖</span> ML Predict</a>
+        </nav>
+
+        <div class="sb-footer">
+            <div id="system-time" class="sys-time">--:--:--</div>
+            <div class="sys-status" id="sys-status">● All systems nominal</div>
+        </div>
+    </aside>
+
+    <!-- ═══════ MAIN ═══════ -->
+    <main class="main-area">
+
+        <!-- ── Alert Bar (SSE-driven) ── -->
+        <div id="alert-bar" class="alert-bar hidden">
+            <span id="alert-bar-text"></span>
+            <button onclick="document.getElementById('alert-bar').classList.add('hidden')">✕</button>
+        </div>
+
+        <!-- ══════════════ DASHBOARD ══════════════ -->
+        <section id="dashboard" class="view active">
+            <header class="view-header">
+                <div>
+                    <h1>City Overview</h1>
+                    <p class="view-sub">Real-time intelligence · <span id="hdr-city">Udaipur, Rajasthan</span></p>
+                </div>
+                <div class="hdr-right">
+                    <div id="alert-bell" class="bell-btn" title="Alerts">🔔<span class="bell-badge hidden" id="bell-count">0</span></div>
+                </div>
+            </header>
+
+            <!-- KPI strip -->
+            <div class="kpi-strip">
+                <div class="kpi-card blue">
+                    <div class="kpi-label">TEMPERATURE</div>
+                    <div class="kpi-val" id="kpi-temp">--°C</div>
+                    <div class="kpi-sub" id="kpi-cond">--</div>
+                </div>
+                <div class="kpi-card teal">
+                    <div class="kpi-label">HUMIDITY</div>
+                    <div class="kpi-val" id="kpi-hum">--%</div>
+                    <div class="kpi-sub" id="kpi-dew">--</div>
+                </div>
+                <div class="kpi-card amber">
+                    <div class="kpi-label">AQI</div>
+                    <div class="kpi-val" id="kpi-aqi">--</div>
+                    <div class="kpi-sub" id="kpi-aqi-lbl">--</div>
+                </div>
+                <div class="kpi-card purple">
+                    <div class="kpi-label">TRAFFIC</div>
+                    <div class="kpi-val" id="kpi-traffic">--</div>
+                    <div class="kpi-sub" id="kpi-rush">--</div>
+                </div>
+                <div class="kpi-card red">
+                    <div class="kpi-label">BINS FULL</div>
+                    <div class="kpi-val" id="kpi-bins">--</div>
+                    <div class="kpi-sub" id="kpi-bins-sub">of -- total</div>
+                </div>
+                <div class="kpi-card green">
+                    <div class="kpi-label">WIND</div>
+                    <div class="kpi-val" id="kpi-wind">--</div>
+                    <div class="kpi-sub" id="kpi-wind-dir">--</div>
+                </div>
+            </div>
+
+            <!-- Module cards -->
+            <div class="module-grid">
+                <div class="module-card mc-traffic">
+                    <div class="mc-head"><span class="mc-icon">🚦</span><div><div class="mc-title">Traffic</div><div class="mc-sub" id="dash-city-name">Central District</div></div></div>
+                    <div class="mc-metric">
+                        <div class="metric-label-row">
+                            <span>Congestion</span>
+                            <span id="dash-traffic-density" class="density-badge">--</span>
+                        </div>
+                        <div class="progress-bar"><div class="progress" id="dash-traffic-bar" style="width:0%"></div></div>
+                        <div class="metric-hint" id="dash-rush-hint">--</div>
+                    </div>
+                    <button class="mc-btn" id="btn-predict-traffic">View Traffic AI ↗</button>
+                </div>
+
+                <div class="module-card mc-env">
+                    <div class="mc-head"><span class="mc-icon" style="background:rgba(0,255,102,.1);color:var(--neon-green)">🍃</span><div><div class="mc-title">Environment</div><div class="mc-sub">Air Quality Index</div></div></div>
+                    <div class="mc-metric central">
+                        <div class="aqi-ring" id="dash-aqi-ring">
+                            <span id="dash-aqi-val">--</span>
+                            <small id="dash-aqi-label">--</small>
+                        </div>
+                        <p class="aqi-detail">PM2.5: <span id="dash-pm25">--</span> μg/m³</p>
+                    </div>
+                    <button class="mc-btn" id="btn-refresh-env">Refresh Data ↻</button>
+                </div>
+
+                <div class="module-card mc-waste">
+                    <div class="mc-head"><span class="mc-icon" style="background:rgba(239,68,68,.1);color:#EF4444">🗑️</span><div><div class="mc-title">Waste</div><div class="mc-sub">Bin Monitoring</div></div></div>
+                    <div class="mc-metric">
+                        <div id="dash-waste-alert" class="inline-alert ok">
+                            <strong>✅ All nominal</strong><br>Sectors below critical load
+                        </div>
+                    </div>
+                    <button class="mc-btn danger" id="btn-schedule-pickup">Schedule Pickup 🚛</button>
+                </div>
+            </div>
+
+            <!-- Emergency + Disaster Quick View -->
+            <div class="alert-summary-row" id="alert-summary-row">
+                <div class="alert-summary-card" id="emerg-summary">
+                    <span class="as-emoji">🚨</span>
+                    <div><strong>Emergency</strong><br><span id="emerg-summary-text">Systems nominal</span></div>
+                </div>
+                <div class="alert-summary-card" id="disaster-summary">
+                    <span class="as-emoji">⚠️</span>
+                    <div><strong>Disaster Risk</strong><br><span id="disaster-summary-text">No active alerts</span></div>
+                </div>
+                <div class="alert-summary-card" id="complaint-summary">
+                    <span class="as-emoji">📝</span>
+                    <div><strong>Complaints</strong><br><span id="complaint-summary-text">0 pending</span></div>
+                </div>
+            </div>
+
+            <!-- Sector bar chart -->
+            <div class="sector-chart-card">
+                <div class="card-title">Urban Performance — Sector Overview</div>
+                <div class="bar-chart" id="sector-bars">
+                    <div class="bar h-40"></div><div class="bar h-60"></div><div class="bar h-30"></div>
+                    <div class="bar h-90 h-red"></div><div class="bar h-70"></div><div class="bar h-40"></div>
+                    <div class="bar h-80 h-red"></div><div class="bar h-50"></div><div class="bar h-30"></div>
+                    <div class="bar h-60"></div><div class="bar h-80"></div><div class="bar h-70"></div>
+                </div>
+                <div class="chart-legend-row">
+                    <span><span class="dot" style="background:var(--neon-cyan)"></span> TRAFFIC</span>
+                    <span><span class="dot" style="background:var(--neon-green)"></span> ENVIRO</span>
+                    <span><span class="dot" style="background:#EF4444"></span> CRITICAL</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════ TRAFFIC AI ══════════════ -->
+        <section id="traffic" class="view hidden">
+            <header class="view-header">
+                <div><h1>Traffic AI · YOLO Detection</h1><p class="view-sub">Upload image or video frame for real-time vehicle detection</p></div>
+            </header>
+
+            <div class="traffic-layout">
+                <div class="upload-panel">
+                    <div class="upload-zone" id="upload-zone">
+                        <div class="upload-icon">📷</div>
+                        <p>Drop image here or <span class="upload-link">browse</span></p>
+                        <small>JPEG · PNG · WebP · max 50 MB</small>
+                        <input type="file" id="file-input" accept="image/*" hidden>
+                    </div>
+                    <div class="conf-row">
+                        <label>Confidence Threshold: <span id="conf-val">0.35</span></label>
+                        <input type="range" id="conf-slider" min="0.1" max="0.9" step="0.05" value="0.35">
+                    </div>
+                    <div class="file-info hidden" id="file-info">
+                        <span id="file-name"></span>
+                        <span id="file-size"></span>
+                    </div>
+                    <button class="detect-btn" id="btn-detect" disabled>🔍 Run Detection</button>
+
+                    <div id="detection-results" class="detection-results hidden">
+                        <div class="det-header">
+                            <span class="det-density" id="det-density-badge">--</span>
+                            <span class="det-source" id="det-source">--</span>
+                        </div>
+                        <div class="det-counts" id="det-counts"></div>
+                        <div class="det-score">Congestion Score: <strong id="det-score">--</strong> pts</div>
+                        <div class="suggestions-box" id="det-suggestions"></div>
+                    </div>
+                </div>
+
+                <div class="image-panel">
+                    <div class="image-placeholder" id="image-placeholder">
+                        <span>🖼️</span>
+                        <p>Annotated detection will appear here</p>
+                    </div>
+                    <img id="annotated-img" class="annotated-img hidden" alt="Detection output">
+                    <div class="img-overlay hidden" id="img-overlay">
+                        <span id="img-density-text"></span>
+                        <span id="img-time-text"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="congestion-card">
+                <div class="card-title">City-Level Congestion — <span id="cong-city-name">--</span></div>
+                <div class="cong-grid">
+                    <div class="cong-stat"><span id="cong-density">--</span><small>DENSITY</small></div>
+                    <div class="cong-stat"><span id="cong-score">--</span><small>SCORE</small></div>
+                    <div class="cong-stat"><span id="cong-rush">--</span><small>RUSH HOUR</small></div>
+                </div>
+                <div class="progress-bar" style="margin-top:12px">
+                    <div class="progress" id="cong-bar" style="width:0%"></div>
+                </div>
+            </div>
+
+            <div class="history-card">
+                <div class="card-title">Detection History (this session)</div>
+                <div id="history-list" class="history-list"><p class="empty-hint">No detections yet — upload an image above.</p></div>
+            </div>
+        </section>
+
+        <!-- ══════════════ ENVIRONMENT ══════════════ -->
+        <section id="environment" class="view hidden">
+            <header class="view-header">
+                <div><h1>Environment Systems</h1><p class="view-sub">Live atmospheric data · Open-Meteo API</p></div>
+                <div class="hdr-right">
+                    <button class="hdr-btn" id="env-refresh-btn">↻ Refresh Data</button>
+                </div>
+            </header>
+
+            <div class="env-banner" id="env-banner">
+                <span class="badge badge-green">LIVE ATMOSPHERE STREAM</span>
+                <h2 id="env-banner-title">Loading weather data…</h2>
+                <p id="env-banner-sub">Fetching from Open-Meteo API</p>
+                <div class="env-banner-stats">
+                    <div class="eb-stat"><p>CONDITION</p><h3 id="env-condition">--</h3></div>
+                    <div class="eb-stat"><p>WIND SPEED</p><h3 id="env-wind">-- km/h</h3></div>
+                    <div class="eb-stat"><p>FEELS LIKE</p><h3 id="env-feels">--°C</h3></div>
+                    <div class="eb-stat"><p>SOURCE</p><h3 id="env-source">--</h3></div>
+                </div>
+            </div>
+
+            <div class="env-metrics">
+                <div class="env-card ec-blue">
+                    <p class="ec-label">TEMPERATURE 🌡️</p>
+                    <h1 class="ec-val" id="env-temp">--<span>°C</span></h1>
+                    <p class="ec-sub" id="env-hi">Heat index: --°C</p>
+                </div>
+                <div class="env-card ec-green">
+                    <p class="ec-label">AIR QUALITY INDEX 🍃</p>
+                    <h1 class="ec-val" id="env-aqi">--</h1>
+                    <div class="aqi-bars" id="aqi-bars-row">
+                        <div class="ab"></div><div class="ab"></div><div class="ab"></div><div class="ab"></div><div class="ab"></div>
+                    </div>
+                    <p class="ec-sub" id="env-aqi-lbl">--</p>
+                </div>
+                <div class="env-card ec-purple">
+                    <p class="ec-label">HUMIDITY 💧</p>
+                    <h1 class="ec-val" id="env-humidity">--<span>%</span></h1>
+                    <div class="progress-bar" style="margin-top:8px"><div class="progress" id="hum-bar" style="width:0%;background:#A78BFA"></div></div>
+                    <p class="ec-sub" id="env-dew">Dew point: --°C</p>
+                </div>
+                <div class="env-card ec-amber">
+                    <p class="ec-label">UV INDEX ☀️</p>
+                    <h1 class="ec-val" id="env-uv">--</h1>
+                    <p class="ec-sub" id="env-uv-lbl">--</p>
+                </div>
+            </div>
+
+            <div class="env-detail-grid">
+                <div class="env-detail-card">
+                    <div class="card-title">📍 Location</div>
+                    <table class="detail-table">
+                        <tr><td>City</td><td id="ed-city">--</td></tr>
+                        <tr><td>State</td><td id="ed-state">--</td></tr>
+                        <tr><td>Lat / Lon</td><td id="ed-coords">--</td></tr>
+                        <tr><td>Elevation</td><td id="ed-elev">--</td></tr>
+                        <tr><td>Updated</td><td id="ed-time">--</td></tr>
+                    </table>
+                </div>
+                <div class="env-detail-card">
+                    <div class="card-title">🌤️ Conditions</div>
+                    <table class="detail-table">
+                        <tr><td>Pressure</td><td id="ed-pressure">--</td></tr>
+                        <tr><td>Cloud Cover</td><td id="ed-cloud">--</td></tr>
+                        <tr><td>Rain</td><td id="ed-rain">--</td></tr>
+                        <tr><td>PM2.5</td><td id="ed-pm25">--</td></tr>
+                        <tr><td>PM10</td><td id="ed-pm10">--</td></tr>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════ WASTE ══════════════ -->
+        <section id="waste" class="view hidden">
+            <header class="view-header">
+                <div><h1>Waste Management</h1><p class="view-sub">IoT bin monitoring · Live status</p></div>
+                <div class="hdr-right">
+                    <button class="hdr-btn danger-btn" id="waste-sch-btn">🚛 Schedule Pickup</button>
+                </div>
+            </header>
+
+            <div class="waste-kpis">
+                <div class="wkpi"><span id="wkpi-total">--</span><small>TOTAL BINS</small></div>
+                <div class="wkpi red"><span id="wkpi-full">--</span><small>FULL / CRITICAL</small></div>
+                <div class="wkpi amber"><span id="wkpi-half">--</span><small>HALF FULL</small></div>
+                <div class="wkpi green"><span id="wkpi-empty">--</span><small>EMPTY / OK</small></div>
+            </div>
+
+            <div class="card-title" style="margin:20px 0 12px">Sector Capacity Status</div>
+            <div class="bin-grid" id="bin-container"></div>
+
+            <div class="zone-bars-card">
+                <div class="card-title">Fill % by Zone</div>
+                <div id="zone-bars" class="zone-bars"></div>
+            </div>
+        </section>
+
+        <!-- ══════════════ EMERGENCY ══════════════ -->
+        <section id="emergency" class="view hidden">
+            <header class="view-header">
+                <div><h1>🚨 Smart Emergency Response</h1><p class="view-sub">Accident detection · Nearest services · Fastest routes</p></div>
+            </header>
+
+            <div class="emergency-layout">
+                <!-- Emergency Detection -->
+                <div class="emerge-panel">
+                    <div class="card-title">🔍 Emergency Detection</div>
+                    <div class="upload-zone" id="emerg-upload-zone">
+                        <div class="upload-icon">🚨</div>
+                        <p>Upload accident/scene image</p>
+                        <small>AI will analyze for emergency type</small>
+                        <input type="file" id="emerg-file-input" accept="image/*" hidden>
+                    </div>
+                    <button class="detect-btn" id="btn-emerg-detect" disabled>🔍 Analyze Emergency</button>
+                    <div id="emerg-result" class="hidden"></div>
+                </div>
+
+                <!-- Nearest Services -->
+                <div class="emerge-panel">
+                    <div class="card-title">🏥 Nearby Emergency Services</div>
+                    <div class="emerge-services" id="emerg-services">
+                        <p class="empty-hint">Select a city and fetch services</p>
+                    </div>
+                    <button class="mc-btn" id="btn-fetch-services">📍 Find Nearby Services</button>
+                </div>
+            </div>
+
+            <!-- Route to nearest service -->
+            <div class="route-card hidden" id="route-card">
+                <div class="card-title">🚑 Fastest Emergency Route</div>
+                <div id="route-info"></div>
+            </div>
+
+            <!-- Emergency alerts -->
+            <div class="emergency-alerts-panel">
+                <div class="card-title">🚨 Active Emergency Alerts</div>
+                <div id="emerg-alerts-list"><p class="empty-hint">No active alerts</p></div>
+            </div>
+        </section>
+
+        <!-- ══════════════ COMPLAINTS ══════════════ -->
+        <section id="complaint" class="view hidden">
+            <header class="view-header">
+                <div><h1>📝 Smart Complaint System</h1><p class="view-sub">AI-classified civic issue reporting</p></div>
+            </header>
+
+            <div class="complaint-layout">
+                <!-- Submit complaint -->
+                <div class="complaint-form-panel">
+                    <div class="card-title">➕ Submit New Complaint</div>
+
+                    <div class="upload-zone" id="complaint-upload-zone" style="margin-bottom:12px">
+                        <div class="upload-icon">📷</div>
+                        <p>Upload issue photo (optional)</p>
+                        <small>JPEG/PNG · max 10 MB</small>
+                        <input type="file" id="complaint-file-input" accept="image/*" hidden>
+                    </div>
+
+                    <div class="input-row">
+                        <label>Category</label>
+                        <select id="complaint-category" class="pred-select">
+                            <option value="auto">🔮 Auto-Detect (AI)</option>
+                            <option value="garbage">🗑️ Garbage / Litter</option>
+                            <option value="traffic_jam">🚦 Traffic Jam</option>
+                            <option value="water_logging">💧 Water Logging</option>
+                            <option value="pothole">🕳️ Pothole / Road Damage</option>
+                            <option value="streetlight">💡 Streetlight Issue</option>
+                            <option value="other">📋 Other</option>
+                        </select>
+                    </div>
+
+                    <div class="input-row">
+                        <label>Location</label>
+                        <input type="text" id="complaint-location" class="num-input" placeholder="e.g., Near City Mall, Main Road">
+                    </div>
+
+                    <div class="input-row">
+                        <label>Description</label>
+                        <textarea id="complaint-desc" class="num-input" rows="2" placeholder="Brief description of the issue..."></textarea>
+                    </div>
+
+                    <button class="predict-btn" id="btn-submit-complaint">📨 Submit Complaint</button>
+                    <div id="complaint-result" class="hidden"></div>
+                </div>
+
+                <!-- Complaint list -->
+                <div class="complaint-list-panel">
+                    <div class="card-title">📋 Recent Complaints</div>
+                    <div id="complaint-list">
+                        <p class="empty-hint">Submit a complaint to see it here</p>
+                    </div>
+                    <button class="mc-btn" id="btn-refresh-complaints" style="margin-top:12px">↻ Refresh List</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ══════════════ DISASTER ══════════════ -->
+        <section id="disaster" class="view hidden">
+            <header class="view-header">
+                <div><h1>⚠️ Disaster Management System</h1><p class="view-sub">Risk assessment · Alerts · Safety guidelines</p></div>
+                <div class="hdr-right">
+                    <button class="hdr-btn" id="disaster-refresh-btn">↻ Refresh Risk</button>
+                </div>
+            </header>
+
+            <!-- Risk Overview -->
+            <div class="disaster-overview" id="disaster-overview">
+                <div class="card-title">🌍 City Risk Assessment</div>
+                <div class="risk-cards" id="risk-cards">
+                    <p class="empty-hint">Fetching risk data...</p>
+                </div>
+            </div>
+
+            <!-- Risk meters -->
+            <div class="risk-meters-card">
+                <div class="card-title">📊 Risk Level Indicators</div>
+                <div class="risk-meters" id="risk-meters">
+                    <div class="risk-meter-row" id="rm-flood">
+                        <span class="rm-icon">🌊</span>
+                        <span class="rm-label">Flood Risk</span>
+                        <div class="rm-track"><div class="rm-fill" id="rm-flood-fill"></div></div>
+                        <span class="rm-level" id="rm-flood-level">--</span>
+                    </div>
+                    <div class="risk-meter-row" id="rm-heatwave">
+                        <span class="rm-icon">🔥</span>
+                        <span class="rm-label">Heatwave</span>
+                        <div class="rm-track"><div class="rm-fill" id="rm-heatwave-fill"></div></div>
+                        <span class="rm-level" id="rm-heatwave-level">--</span>
+                    </div>
+                    <div class="risk-meter-row" id="rm-rain">
+                        <span class="rm-icon">🌧️</span>
+                        <span class="rm-label">Heavy Rain</span>
+                        <div class="rm-track"><div class="rm-fill" id="rm-rain-fill"></div></div>
+                        <span class="rm-level" id="rm-rain-level">--</span>
+                    </div>
+                    <div class="risk-meter-row" id="rm-storm">
+                        <span class="rm-icon">⛈️</span>
+                        <span class="rm-label">Thunderstorm</span>
+                        <div class="rm-track"><div class="rm-fill" id="rm-storm-fill"></div></div>
+                        <span class="rm-level" id="rm-storm-level">--</span>
+                    </div>
+                    <div class="risk-meter-row" id="rm-aqi">
+                        <span class="rm-icon">🌫️</span>
+                        <span class="rm-label">Air Quality</span>
+                        <div class="rm-track"><div class="rm-fill" id="rm-aqi-fill"></div></div>
+                        <span class="rm-level" id="rm-aqi-level">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Safety Tips -->
+            <div class="safety-tips-card">
+                <div class="card-title">🛡️ Safety Guidelines</div>
+                <div id="safety-tips-content">
+                    <p class="empty-hint">Select a risk type to see safety tips</p>
+                </div>
+            </div>
+
+            <!-- Vulnerable Zones -->
+            <div class="zone-bars-card">
+                <div class="card-title">📍 Vulnerable Zones</div>
+                <div id="vulnerable-zones"><p class="empty-hint">Loading zone data...</p></div>
+            </div>
+        </section>
+
+        <!-- ══════════════ ML PREDICT ══════════════ -->
+        <section id="predict" class="view hidden">
+            <header class="view-header">
+                <div><h1>🤖 ML Resource Predictor</h1><p class="view-sub">RandomForest · Traffic demand classification</p></div>
+            </header>
+
+            <div class="predict-layout">
+                <div class="predict-inputs">
+                    <div class="card-title">⚙️ Parameters</div>
+
+                    <div class="input-row">
+                        <label>🚗 Traffic Volume <span class="input-val" id="lbl-tv">2000</span></label>
+                        <input type="range" id="in-tv" min="0" max="5000" step="50" value="2000" oninput="document.getElementById('lbl-tv').textContent=this.value">
+                    </div>
+                    <div class="input-row">
+                        <label>🌡️ Temperature (°C)</label>
+                        <input type="number" id="in-temp" value="30" min="-5" max="55" step="0.5" class="num-input">
+                    </div>
+                    <div class="input-row">
+                        <label>💧 Humidity (%)</label>
+                        <input type="number" id="in-hum" value="55" min="0" max="100" step="1" class="num-input">
+                    </div>
+                    <div class="input-row">
+                        <label>👥 Population <span class="input-val" id="lbl-pop">8000</span></label>
+                        <input type="range" id="in-pop" min="100" max="50000" step="100" value="8000" oninput="document.getElementById('lbl-pop').textContent=Number(this.value).toLocaleString()">
+                    </div>
+                    <div class="input-row">
+                        <label>🕐 Hour of Day <span class="input-val" id="lbl-hr">12</span>:00</label>
+                        <input type="range" id="in-hr" min="0" max="23" step="1" value="12" oninput="document.getElementById('lbl-hr').textContent=this.value">
+                    </div>
+                    <div class="input-row checkbox-row">
+                        <label><input type="checkbox" id="in-we"> 📅 Weekend</label>
+                    </div>
+                    <div class="input-row">
+                        <label>🌤️ Weather Condition</label>
+                        <select id="in-wc" class="pred-select">
+                            <option>Clear</option><option selected>Partly Cloudy</option>
+                            <option>Overcast</option><option>Rain</option>
+                            <option>Heavy Rain</option><option>Fog</option>
+                        </select>
+                    </div>
+                    <div class="input-row">
+                        <label>🛣️ Road Quality</label>
+                        <select id="in-rq" class="pred-select">
+                            <option>Poor</option><option>Below Average</option>
+                            <option>Average</option><option selected>Good</option><option>Excellent</option>
+                        </select>
+                    </div>
+                    <div class="autofill-hint hidden" id="autofill-hint">✅ Temp & humidity auto-filled from live weather</div>
+                    <button class="predict-btn" id="btn-run-predict">⚡ Predict Resource Need</button>
+                </div>
+
+                <div class="predict-result" id="predict-result-panel">
+                    <div class="card-title">📋 Prediction Result</div>
+                    <div class="predict-empty" id="predict-empty">Fill parameters and click Predict.</div>
+
+                    <div id="predict-output" class="hidden">
+                        <div class="density-display" id="pred-density-display">--</div>
+                        <p class="pred-explanation" id="pred-explanation"></p>
+
+                        <div class="card-title" style="font-size:12px;margin-top:16px">PROBABILITY BREAKDOWN</div>
+                        <div id="pred-probs" class="prob-bars"></div>
+
+                        <div class="card-title" style="font-size:12px;margin-top:16px">FEATURE IMPORTANCE</div>
+                        <div id="pred-fi" class="prob-bars"></div>
+
+                        <p class="model-caption" id="pred-model-type"></p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

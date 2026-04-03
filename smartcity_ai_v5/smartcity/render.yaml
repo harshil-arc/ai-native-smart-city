@@ -1,0 +1,14 @@
+# ── render.yaml — Deploy to Render.com (free tier) ──────────
+# Push to GitHub → connect repo on render.com → done.
+
+services:
+  - type: web
+    name: smartcity-ai
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+    # Free plan has 512 MB RAM — enough for YOLO simulation mode
+    # Upgrade to Starter ($7/mo) for real YOLO inference
