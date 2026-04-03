@@ -8,6 +8,9 @@
 import os
 from contextlib import asynccontextmanager
 
+# Load environment configuration (loads .env if present)
+from backend.core.config import settings
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse

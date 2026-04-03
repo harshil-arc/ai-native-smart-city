@@ -24,3 +24,4 @@ pandas==2.2.2
 # ── Misc ──────────────────────────────────────────────────
 requests==2.31.0             # stdlib fallback for weather
 python-dotenv==1.0.1         # for .env config
+supabase==2.3.4              # Database integration

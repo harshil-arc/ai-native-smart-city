@@ -1,210 +1,90 @@
-# 🏙️ SmartCity AI v5.0 — Hackathon Edition
+# Smart AI City System
 
-> AI-powered traffic · weather · waste intelligence system  
-> **FastAPI backend · YOLO detection · Live weather · ML predictor · SSE alerts**
+![Dashboard Preview](https://img.shields.io/badge/Status-Active-brightgreen.svg)
+![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)
+![License](https://img.shields.io/badge/License-MIT-green.svg)
 
----
+The **Smart AI City System** is a next-generation intelligence platform designed to power modern metropolitan areas. It brings together cutting-edge AI for traffic management, hyper-localized weather analytics, predictive analytics for resource distribution, and real-time smart waste tracking into a single, cohesive dashboard.
 
-## Why FastAPI Instead of Streamlit?
+## 🌟 Features
 
-| Feature | Streamlit | FastAPI ✅ |
-|---|---|---|
-| API-first design | ❌ | ✅ REST endpoints |
-| Async / non-blocking | ❌ | ✅ asyncio + httpx |
-| Custom frontend | ❌ locked to Python UI | ✅ any HTML/JS |
-| YOLO file upload | clunky | ✅ multipart/form-data |
-| SSE / WebSockets | ❌ | ✅ native Starlette |
-| Deployment size | heavy | lightweight |
-| Auto Swagger docs | ❌ | ✅ /docs |
+* **🚗 Traffic Detection (YOLO)**: Real-time traffic density estimation utilizing YOLOv8 object detection, dynamically identifying congestion levels.
+* **🌤️ Weather & AQI Monitoring**: Live weather indicators coupled with Air Quality Index (AQI), PM 2.5/10 tracking, and UV forecasting.
+* **🗑️ Smart Waste Management**: Zone-based bin capacity tracking and automated dispatch systems for critical fill levels.
+* **🧠 ML Resource Predictions**: Machine learning models predicting urban resource needs based on traffic volume, population, and hyper-local conditions.
+* **🚨 Real-Time Alerts**: Server-Sent Events (SSE) stream delivering instant priority alerts directly to the dashboard.
 
----
+## 💻 Tech Stack
 
-## Project Structure
+* **Backend**: FastAPI, Python 3.10+, Uvicorn
+* **Frontend**: HTML5, Vanilla CSS3, Vanilla JavaScript (Fetch API/SSE)
+* **AI/ML**: Ultralytics YOLOv8, Scikit-learn
+* **Database**: Supabase (PostgreSQL architecture integration)
+* **DevOps**: Docker, Render Cloud Deployment
 
-```
+## 📂 Folder Structure
+
+```text
 smartcity/
-├── backend/
-│   ├── main.py              # FastAPI app, CORS, routers, lifespan
-│   ├── core/
-│   │   ├── yolo_engine.py   # YOLOv8 detection + simulation fallback
-│   │   ├── weather_engine.py# Async Open-Meteo fetch + AQI calculation
-│   │   ├── ml_engine.py     # RandomForest traffic predictor
-│   │   └── cities.py        # India city coordinates DB
-│   └── routes/
-│       ├── traffic.py       # GET /api/traffic  POST /api/traffic/detect
-│       ├── weather.py       # GET /api/weather
-│       ├── waste.py         # GET /api/waste    POST /api/waste/dispatch
-│       ├── predict.py       # POST /api/predict
-│       └── alerts.py        # GET /api/alerts/stream (SSE)
-├── frontend/
-│   ├── templates/index.html # Full dashboard HTML
-│   └── static/
-│       ├── css/style.css
-│       └── js/app.js
-├── models/
-│   └── model.pkl            # (optional) pre-trained RF model
-├── requirements.txt
-├── Dockerfile
-└── render.yaml
+├── .env.example             # Environment variable templates
+├── Dockerfile               # Production Docker configuration
+├── render.yaml              # Render.com deployment script
+├── backend/                 # FastAPI Application
+│   ├── main.py              # Application entrypoint
+│   ├── requirements.txt     # Python dependencies
+│   ├── core/                # System Engines (YOLO, Weather, ML, Database Config)
+│   └── routes/              # API Endpoints (Traffic, Weather, Predict, etc.)
+└── frontend/                # Client Application
+    ├── templates/           # HTML structure
+    └── static/              # CSS Stylesheets and JS Application
 ```
 
----
+## 🚀 Setup Instructions
 
-## Quick Start (Local Dev)
+### 1. Local Development (Native)
+First, ensure you have Python 3.10+ installed.
 
 ```bash
-# 1. Clone / unzip project
-cd smartcity
+# Clone the repository
+git clone https://github.com/harshil-arc/ai-native-smart-city.git
+cd ai-native-smart-city/smartcity
 
-# 2. Create virtual environment
-python -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
+# Create environment configuration
+cp .env.example .env
 
-# 3. Install dependencies
-pip install -r requirements.txt
+# Set up virtual environment and install requirements
+python -m venv venv
+source venv/bin/activate  # On Windows use: venv\Scripts\activate
+pip install -r backend/requirements.txt
 
-# 4. Run the server
+# Start the application
 uvicorn backend.main:app --reload --port 5000
 ```
+Open your browser to `http://localhost:5000` to view the dashboard!
 
-Open: **http://localhost:5000**  
-Swagger docs: **http://localhost:5000/docs**
-
----
-
-## API Reference
-
-### Traffic
-```
-GET  /api/traffic?city=Udaipur          → congestion summary
-POST /api/traffic/detect                → multipart: file + conf → YOLO result
-GET  /api/traffic/history?city=Udaipur  → last 30 detections
-```
-
-### Weather
-```
-GET /api/weather?city=Jaipur            → full weather + AQI
-GET /api/weather/coords?lat=24.5&lon=73.7&name=Custom
-GET /api/weather/cities                 → list of all cities
-```
-
-### Waste
-```
-GET  /api/waste?city=Udaipur            → all bin statuses + zone fill %
-POST /api/waste/dispatch?city=Udaipur   → trigger pickup for critical bins
-```
-
-### ML Predict
-```
-POST /api/predict
-Body: {
-  traffic_volume: 2500,
-  temperature: 32.0,
-  humidity: 60,
-  population: 8000,
-  hour: 8,
-  is_weekend: false,
-  weather_condition: "Partly Cloudy",
-  road_quality: "Good"
-}
-```
-
-### Alerts (SSE)
-```
-GET /api/alerts/stream     → Server-Sent Events stream
-GET /api/alerts            → snapshot of current alerts
-POST /api/alerts/ack/{id}  → acknowledge alert
-```
-
----
-
-## Key Bug Fixes vs Original Streamlit App
-
-### 1. YOLO Accuracy
-```python
-# BEFORE (original): no class filter → detected people as traffic
-results = model(img, verbose=False, conf=0.35)[0]
-
-# AFTER: vehicle-only classes, proper NMS IoU
-results = model(img, verbose=False, conf=0.35, iou=0.45,
-                classes=[1,2,3,5,7], imgsz=640)[0]
-```
-
-### 2. Weather Accuracy
-```python
-# BEFORE: blocking requests, no AQI, no cache
-r = requests.get(OPEN_METEO_URL, ...)   # blocks event loop
-
-# AFTER: async httpx, PM2.5→AQI conversion, 5-min cache
-async with httpx.AsyncClient() as client:
-    r = await client.get(OPEN_METEO_URL, ...)
-aqi = _pm25_to_aqi(pm25)  # EPA breakpoints
-```
-
-### 3. Performance
-- YOLO model loaded **once** at startup (not per request)
-- Weather responses cached for **5 minutes**
-- YOLO inference runs in **thread pool** → event loop free for concurrent requests
-
----
-
-## Deployment Options
-
-### Option 1: Render.com (Recommended for hackathon)
+### 2. Docker Deployment
 ```bash
-# Push to GitHub, connect on render.com, click Deploy
-# Uses render.yaml config automatically
-# Free tier works with YOLO simulation mode
+# Build the image locally
+docker build -t smart-ai-city .
+
+# Run the container
+docker run -p 8000:8000 --env-file .env smart-ai-city
 ```
+The app will be accessible at `http://localhost:8000`.
 
-### Option 2: Railway.app
-```bash
-railway login
-railway init
-railway up
-```
+## 📡 API Endpoints Overview
 
-### Option 3: Docker (VPS / AWS / GCP)
-```bash
-docker build -t smartcity-ai .
-docker run -p 8000:8000 smartcity-ai
-```
+The backend is fully documented via Swagger UI, accessible natively by appending `/docs` to the domain.
 
-### Option 4: Local + ngrok (quick demo share)
-```bash
-uvicorn backend.main:app --port 5000
-ngrok http 5000
-# Share the ngrok URL with judges
-```
+* **`/api/traffic/detect`** (POST): Upload an image to receive bounding boxed vehicles and calculated congestion percentile.
+* **`/api/weather`** (GET): Fetch canonical hyper-local weather datasets and calculated real-time AQI.
+* **`/api/waste`** (GET): Retrieve zone metrics for waste capacity mappings.
+* **`/api/predict`** (POST): Submits feature payload to return a probabilistic classification array for resource needs.
+* **`/api/alerts/stream`** (GET): SSE endpoint for push notification triggers.
 
----
+## 🔮 Future Improvements
 
-## Bonus Features (Hackathon Differentiators)
-
-### 1. Real-Time Alert System (SSE)
-- `EventSource` stream pushes alerts to browser instantly
-- Zero polling — browser holds one long-lived HTTP connection
-- Alerts for bin overflow, AQI spikes, traffic surges
-
-### 2. Live AQI from PM2.5 Data
-- Open-Meteo's `pm2_5` hourly field → EPA AQI formula
-- No paid AQI API needed
-
-### 3. ML Feature Importance
-- RandomForest shows which factor (rush hour, temperature, rain) drove prediction
-- Visual confidence bars per class
-
-### 4. Waste Dispatch API
-- POST triggers "pickup" → bins reset to near-empty on next poll
-- Simulates full IoT feedback loop
-
----
-
-## Judging Talking Points
-
-- **Real ML**: RandomForest with 5000-sample training, feature importance
-- **Real YOLO**: YOLOv8n with proper vehicle-class filtering & NMS
-- **Real weather**: Open-Meteo API (free, no key needed) with PM2.5 AQI
-- **Real-time**: SSE push alerts, 5-min auto-refresh
-- **Production-ready**: Docker, CORS, async, input validation via Pydantic
-- **Clean API**: Swagger at /docs, REST design, proper HTTP status codes
+- Fully transition caching models (Redis) for larger-scale API aggregations.
+- Enhanced map overlay integration leveraging Mapbox/OpenStreetMap for visual tracking.
+- Train custom YOLO weights trained specifically on CCTV angled footage for complex intersections.
+- Implement more robust identity and authentication flows powered by Supabase Auth.

@@ -1,16 +1,21 @@
-# PyCharm
+# PyCharm / IDEs
 .idea/
+.vscode/
 
 # Virtual Environments
 .venv/
 venv/
 ENV/
 env/
+venv*/
+*venv/
+.venv*/
 
-# Python
+# Python Cache
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
 
 # OS generated files
 .DS_Store
@@ -26,8 +31,9 @@ Thumbs.db
 .env
 .env.local
 
-# Additional Virtual Envs
-venv*/
-*venv/
-.venv*/
+# ML Models & Large Files
 *.pt
+*.h5
+*.onnx
+*.weights
+*.bin
